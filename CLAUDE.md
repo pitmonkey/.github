@@ -38,6 +38,7 @@ Most callers use `secrets: inherit`. Dependabot auto-merge instead maps the App 
 - Keep jobs to one concern per file (test, lint, build, notify are separate)
 - Document every input in README.md when adding or changing one
 - The standard runners are `pi-arm64` (test/lint/notify and arm64 Docker builds), `asus-amd64-dind` (amd64 Docker builds) and `asus-amd64-wine` (Rust test and build jobs, Windows under Wine; no DinD)
+- Every job runs on a self-hosted runner, including the hand-written jobs consuming repos copy from README.md (`ci-green`, `tag-on-merge`): GitHub-hosted minutes are the constraint. The only exceptions are the jobs that mint the `pitmonkey-coder` App write token, `dependabot-automerge.yml` and the `push` job of `dependabot-uv-relock.yml`, which stay on ephemeral GitHub-hosted runners by design. A self-hosted job must not assume the runner image has the `gh` CLI; use `curl` against the REST or GraphQL API.
 
 ## Org CI conventions
 

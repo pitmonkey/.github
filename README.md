@@ -252,6 +252,7 @@ jobs:
 | Input | Description |
 |---|---|
 | `project-id` | Node ID of the org-level ProjectV2 (format: `PVT_kwDO...`) |
+| `runner` | Runner label (default: `pi-arm64`). The job calls the GraphQL API with `curl`, so the runner needs no `gh` CLI. |
 
 **Required org secrets:** `PROJECT_PAT` — classic PAT with `project` scope
 
@@ -422,7 +423,7 @@ jobs:
   ci-green:
     needs: [test, lint, build]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: pi-arm64
     steps:
       - name: Fail if any upstream job failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
