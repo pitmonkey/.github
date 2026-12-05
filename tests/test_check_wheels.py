@@ -222,7 +222,7 @@ class ShapeTest(unittest.TestCase):
     def test_uv_pinned_and_check_gated_on_skip(self):
         job = self.workflow["jobs"]["check"]
         uv = next(s for s in job["steps"] if "astral-sh/setup-uv" in s.get("uses", ""))
-        self.assertEqual(uv["uses"], "astral-sh/setup-uv@v10.3.3")
+        self.assertEqual(uv["uses"], "astral-sh/setup-uv@v10.4.0")
         self.assertIn("steps.detect.outputs.skip != 'true'", uv["if"])
         self.assertIn("steps.detect.outputs.skip != 'true'", step_named(job, "Check wheels")["if"])
 

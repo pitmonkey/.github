@@ -7,6 +7,10 @@ on:
         description: "Node ID of the org-level GitHub ProjectV2 (format: PVT_kwDO...)"
         type: string
         required: true
+      runner:
+        description: "Runner label for the job"
+        type: string
+        default: pi-arm64
     secrets:
       PROJECT_PAT:
         description: "Classic PAT with 'project' scope for writing to org-level projects"
@@ -14,21 +18,27 @@ on:
 
 jobs:
   add-to-project:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     steps:
+      # curl, not gh: the self-hosted runner image is not guaranteed to ship the gh CLI.
+      # Both IDs are GraphQL node IDs ([A-Za-z0-9_-]), so they are safe inside the JSON body.
       - name: Add issue to project
         env:
           GH_TOKEN: ${{ secrets.PROJECT_PAT }}
           PROJECT_ID: ${{ inputs.project-id }}
           ISSUE_NODE_ID: ${{ github.event.issue.node_id }}
         run: |
-          gh api graphql -f query='
-            mutation($projectId: ID!, $contentId: ID!) {
-              addProjectV2ItemById(input: {
-                projectId: $projectId
-                contentId: $contentId
-              }) {
-                item { id }
-              }
-            }
-          ' -f projectId="$PROJECT_ID" -f contentId="$ISSUE_NODE_ID"
+          set -euo pipefail
+          case "$PROJECT_ID$ISSUE_NODE_ID" in
+            *[!A-Za-z0-9_-]*) echo "::error::unexpected characters in a node ID"; exit 1 ;;
+          esac
+          query='mutation($projectId: ID!, $contentId: ID!) { addProjectV2ItemById(input: {projectId: $projectId, contentId: $contentId}) { item { id } } }'
+          body=$(printf '{"query":"%s","variables":{"projectId":"%s","contentId":"%s"}}' "$query" "$PROJECT_ID" "$ISSUE_NODE_ID")
+          response=$(curl -fsS -X POST https://api.github.com/graphql \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$body")
+          if printf '%s' "$response" | grep -q '"errors"'; then
+            echo "::error::GraphQL error: $response"
+            exit 1
+          fi
